@@ -1,13 +1,6 @@
-import type { Atividade, ModalidadeAtividade, StatusAtividade } from "./types";
+import type { Atividade } from "./types";
 
-interface AtividadeSeed {
-  id: string;
-  titulo: string;
-  modalidade: ModalidadeAtividade;
-  calorias: number;
-  diaOffset: number;
-  status: StatusAtividade;
-}
+type AtividadeSeed = Omit<Atividade, "data">;
 
 const DATASET_SEED: readonly AtividadeSeed[] = [
   {

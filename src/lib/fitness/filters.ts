@@ -18,18 +18,13 @@ export const STATUS_ATIVIDADE_LABELS: Record<StatusAtividade, string> = {
   recuperacao: "Recuperação",
 };
 
-export const MODALIDADES_DISPONIVEIS: readonly ModalidadeAtividade[] = [
-  "corrida",
-  "musculacao",
-  "ciclismo",
-  "caminhada",
-];
+export const MODALIDADES_DISPONIVEIS = Object.keys(
+  MODALIDADE_LABELS,
+) as readonly ModalidadeAtividade[];
 
-export const STATUS_DISPONIVEIS: readonly StatusAtividade[] = [
-  "concluida",
-  "planejada",
-  "recuperacao",
-];
+export const STATUS_DISPONIVEIS = Object.keys(
+  STATUS_ATIVIDADE_LABELS,
+) as readonly StatusAtividade[];
 
 /**
  * Filtra uma lista de Atividades por modalidade e Status da Atividade.

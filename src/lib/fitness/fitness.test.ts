@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { criarDatasetInicial, obterDataIsoLocal } from "./dataset";
 import { filtrarAtividades } from "./filters";
+import type { Atividade } from "./types";
+
+function atividadesDoDia(atividades: readonly Atividade[], data: string) {
+  return atividades
+    .filter((a) => a.data === data)
+    .map(({ titulo, calorias, status }) => ({ titulo, calorias, status }));
+}
 
 describe("Dataset determinístico inicial (D-0..D-5)", () => {
   it("gera exatamente as 7 atividades de D-0 a D-4 ancoradas na data de referência Hoje e nenhuma em D-5", () => {
@@ -19,43 +26,29 @@ describe("Dataset determinístico inicial (D-0..D-5)", () => {
     expect(d0).toBe("2026-05-15");
     expect(d5).toBe("2026-05-10");
 
-    expect(
-      atividades
-        .filter((a) => a.data === d0)
-        .map(({ titulo, calorias, status }) => ({ titulo, calorias, status })),
-    ).toEqual([
+    expect(atividadesDoDia(atividades, d0)).toEqual([
       { titulo: "Corrida", calorias: 240, status: "concluida" },
       { titulo: "Treino Intervalado", calorias: 300, status: "planejada" },
       { titulo: "Alongamento", calorias: 60, status: "recuperacao" },
     ]);
 
-    expect(
-      atividades
-        .filter((a) => a.data === d1)
-        .map(({ titulo, calorias, status }) => ({ titulo, calorias, status })),
-    ).toEqual([{ titulo: "Caminhada Leve", calorias: 90, status: "concluida" }]);
+    expect(atividadesDoDia(atividades, d1)).toEqual([
+      { titulo: "Caminhada Leve", calorias: 90, status: "concluida" },
+    ]);
 
-    expect(
-      atividades
-        .filter((a) => a.data === d2)
-        .map(({ titulo, calorias, status }) => ({ titulo, calorias, status })),
-    ).toEqual([{ titulo: "Musculação", calorias: 220, status: "concluida" }]);
+    expect(atividadesDoDia(atividades, d2)).toEqual([
+      { titulo: "Musculação", calorias: 220, status: "concluida" },
+    ]);
 
-    expect(
-      atividades
-        .filter((a) => a.data === d3)
-        .map(({ titulo, calorias, status }) => ({ titulo, calorias, status })),
-    ).toEqual([
+    expect(atividadesDoDia(atividades, d3)).toEqual([
       { titulo: "Sessão Regenerativa", calorias: 80, status: "recuperacao" },
     ]);
 
-    expect(
-      atividades
-        .filter((a) => a.data === d4)
-        .map(({ titulo, calorias, status }) => ({ titulo, calorias, status })),
-    ).toEqual([{ titulo: "Ciclismo", calorias: 310, status: "concluida" }]);
+    expect(atividadesDoDia(atividades, d4)).toEqual([
+      { titulo: "Ciclismo", calorias: 310, status: "concluida" },
+    ]);
 
-    expect(atividades.filter((a) => a.data === d5)).toHaveLength(0);
+    expect(atividadesDoDia(atividades, d5)).toHaveLength(0);
   });
 });
 
