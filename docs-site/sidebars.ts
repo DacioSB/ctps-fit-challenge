@@ -1,7 +1,7 @@
-import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';                                         
-                                                                                                               
-const sidebars: SidebarsConfig = {                                                                             
-  docs: ['intro'],                                                                                             
-};                                                                                                           
-                                                                                                               
-export default sidebars;   
+import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
+
+const sidebars: SidebarsConfig = {
+  docs: ['intro', 'arquitetura'],
+};
+
+export default sidebars;
