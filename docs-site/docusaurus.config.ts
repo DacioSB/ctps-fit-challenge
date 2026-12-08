@@ -16,7 +16,8 @@ const config: Config = {
       'classic',                                                                                               
       {                                                                                                        
         docs: {                                                                                                
-          sidebarPath: './sidebars.ts',                                                                        
+          sidebarPath: './sidebars.ts',
+          routeBasePath: '/'                                                                        
         },                                                                                                     
         blog: false,                                                                                           
         theme: {                                                                                               
