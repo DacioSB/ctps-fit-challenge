@@ -7,8 +7,8 @@ const config: Config = {
   url: 'https://example.com',                                                                                  
   baseUrl: '/',                                                                                                                                                                                                                                                                                                  
   i18n: {                                                                                                      
-    defaultLocale: 'en',                                                                                       
-    locales: ['en'],                                                                                           
+    defaultLocale: 'pt-BR',                                                                                       
+    locales: ['pt-BR'],                                                                                           
   },                                                                                                           
                                                                                                                
   presets: [                                                                                                   
