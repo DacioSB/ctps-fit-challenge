@@ -29,6 +29,7 @@ import {
   filtrarAtividades,
   formatarRotuloDia,
 } from "@/lib/fitness/filters";
+import { totalizarCaloriasDoDia } from "@/lib/fitness/totalizador";
 import type {
   Atividade,
   FiltroModalidade,
@@ -70,6 +71,11 @@ export function PainelFitness({
     [atividades, modalidade, status],
   );
 
+  const totalCaloriasHoje = useMemo(
+    () => totalizarCaloriasDoDia(atividadesFiltradas, 0),
+    [atividadesFiltradas],
+  );
+
   const possuiFiltroAtivo = modalidade !== "todas" || status !== "todos";
 
   const limparFiltros = () => {
@@ -94,6 +100,44 @@ export function PainelFitness({
           Atividade.
         </p>
       </header>
+
+      <section aria-label="Resumo do dia" className="grid gap-3 sm:grid-cols-2">
+        <Card data-testid="ctps-totalizador-diario">
+          <CardHeader>
+            <CardTitle>
+              <h2>Totalizador Diário de Calorias</h2>
+            </CardTitle>
+            <CardDescription>
+              Consolidado do dia de referência Hoje (D-0).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between">
+            <p className="flex items-baseline gap-1.5 text-3xl font-bold tracking-tight">
+              {totalCaloriasHoje}
+              <span className="text-sm font-medium text-muted-foreground">
+                kcal
+              </span>
+            </p>
+            <Badge variant="secondary">{formatarRotuloDia(0)}</Badge>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="ctps-streak-placeholder">
+          <CardHeader>
+            <CardTitle>
+              <h2>Sequência Protegida</h2>
+            </CardTitle>
+            <CardDescription>Recurso em construção.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Badge variant="outline">Em breve</Badge>
+            <p className="text-sm text-muted-foreground">
+              O acompanhamento de consistência diária será disponibilizado em
+              uma próxima entrega.
+            </p>
+          </CardContent>
+        </Card>
+      </section>
 
       <Card>
         <CardHeader>
