@@ -104,14 +104,7 @@ type SearchResponse = {
 };
 
 async function searchDocs(query: string): Promise<SearchResponse> {
-  if (!client) {
-    throw new Error("Cliente MCP não foi inicializado.");
-  }
-
-  const result = (await client.callTool(
-    { name: "search_docs", arguments: { query } },
-    CallToolResultSchema,
-  )) as ToolResult;
+  const result = await callTool("search_docs", { query });
   expect(result.isError).toBeFalsy();
   return JSON.parse(textOf(result)) as SearchResponse;
 }
