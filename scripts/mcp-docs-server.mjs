@@ -165,6 +165,18 @@ function normalizeText(value) {
 }
 
 /**
+ * Removes punctuation from the edges of a query term, keeping internal
+ * characters such as the dots in `ctps.fitness.streakMode`.
+ * @param {string} term
+ * @returns {string}
+ */
+function trimEdgePunctuation(term) {
+  return term
+    .replace(/^[^\p{L}\p{N}]+/u, "")
+    .replace(/[^\p{L}\p{N}]+$/u, "");
+}
+
+/**
  * Removes the YAML frontmatter so search snippets show document content, not
  * metadata. Titles are handled separately.
  * @param {string} content
@@ -428,8 +440,13 @@ function scoreDocument({ body, title, terms, normalizedQuery }) {
  */
 async function searchDocs(query) {
   const trimmedQuery = query.trim();
-  const normalizedQuery = normalizeText(trimmedQuery).replace(/\s+/g, " ");
-  const terms = normalizedQuery.split(" ").filter(Boolean);
+  const normalizedQuery = normalizeText(trimmedQuery)
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map(trimEdgePunctuation)
+    .filter(Boolean)
+    .join(" ");
+  const terms = normalizedQuery ? normalizedQuery.split(" ") : [];
 
   if (terms.length === 0) {
     return toolError(

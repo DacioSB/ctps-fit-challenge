@@ -220,7 +220,7 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
       "rn-02-totalizador-diario-de-calorias.md",
     );
     expect(snippetsOf(payload)).toMatch(
-      /Totalizador Diário de Calorias|consolida|concluida|recuperacao/i,
+      /Status elegíveis|concluida|recuperacao|planejada|consolida exclusivamente/i,
     );
   });
 
@@ -260,6 +260,18 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(snippetsOf(payload)).toContain(
       "ctps.fitness.streakMode",
     );
+  });
+
+  it("ignora pontuação nas bordas dos termos", async () => {
+    const payload = await searchDocs("RN-04, calorias");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
+  it("ignora pontuação final sem remover pontos internos da chave", async () => {
+    const payload = await searchDocs("ctps.fitness.streakMode.");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
   });
 
   it("retorna resultados vazios quando nenhum documento corresponde", async () => {
