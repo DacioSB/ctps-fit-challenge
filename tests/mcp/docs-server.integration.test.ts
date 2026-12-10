@@ -19,6 +19,22 @@ type ToolResult = CallToolResult;
 
 let client: Client | undefined;
 
+async function startClient(): Promise<Client> {
+  const newClient = new Client({
+    name: "ctps-fitness-docs-integration",
+    version: "1.0.0",
+  });
+
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [serverScript],
+    cwd: projectRoot,
+  });
+
+  await newClient.connect(transport);
+  return newClient;
+}
+
 function getClient(): Client {
   if (!client) {
     throw new Error("Cliente MCP não foi inicializado.");
@@ -75,20 +91,34 @@ async function collectMarkdownFiles(dir: string): Promise<string[]> {
   return files.sort((a, b) => a.localeCompare(b));
 }
 
+type SearchDocResult = {
+  path: string;
+  title: string;
+  snippets: string[];
+};
+
+type SearchResponse = {
+  query: string;
+  total: number;
+  results: SearchDocResult[];
+};
+
+async function searchDocs(query: string): Promise<SearchResponse> {
+  if (!client) {
+    throw new Error("Cliente MCP não foi inicializado.");
+  }
+
+  const result = (await client.callTool(
+    { name: "search_docs", arguments: { query } },
+    CallToolResultSchema,
+  )) as ToolResult;
+  expect(result.isError).toBeFalsy();
+  return JSON.parse(textOf(result)) as SearchResponse;
+}
+
 describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
   beforeAll(async () => {
-    client = new Client({
-      name: "ctps-fitness-docs-integration",
-      version: "1.0.0",
-    });
-
-    const transport = new StdioClientTransport({
-      command: process.execPath,
-      args: [serverScript],
-      cwd: projectRoot,
-    });
-
-    await client.connect(transport);
+    client = await startClient();
   }, 10_000);
 
   afterAll(async () => {
@@ -161,5 +191,73 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
 
     expect(payload.error).toBe("PATH_OUTSIDE_DOCS");
     expect(payload.path).toBe(docPath);
+  });
+
+  it("ranqueia documentos por relevância e retorna caminho, título e trechos", async () => {
+    const payload = await searchDocs("sequencia protegida");
+
+    expect(payload.query).toBe("sequencia protegida");
+    expect(payload.total).toBeGreaterThan(0);
+    expect(payload.results.length).toBe(payload.total);
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    expect(payload.results[0].title).toContain("Sequência Protegida");
+    expect(payload.results[0].snippets.length).toBeGreaterThan(0);
+    expect(payload.results[0].snippets.join("\n")).toMatch(/Sequência Protegida/i);
+
+    const paths = payload.results.map((doc) => doc.path);
+    expect(paths.indexOf("rn-04-sequencia-protegida.md")).toBeLessThan(
+      paths.indexOf("rn-02-totalizador-diario-de-calorias.md"),
+    );
+  });
+
+  it("ignora diferenças de maiúsculas/minúsculas e acentuação", async () => {
+    const payload = await searchDocs("SEQUENCIA PROTEGIDA");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
+  it("localiza RN-02 no documento correto com trechos de regra", async () => {
+    const payload = await searchDocs("RN-02");
+
+    expect(payload.results[0].path).toBe(
+      "rn-02-totalizador-diario-de-calorias.md",
+    );
+    expect(payload.results[0].snippets.join("\n")).toMatch(
+      /Totalizador Diário de Calorias|consolida|concluida|recuperacao/i,
+    );
+  });
+
+  it("localiza RN-04 no documento correto com trechos de regra", async () => {
+    const payload = await searchDocs("RN-04");
+
+    expect(payload.results[0].path).toBe(
+      "rn-04-sequencia-protegida.md",
+    );
+    expect(payload.results[0].snippets.join("\n")).toMatch(
+      /Sequência Protegida|Dia de Escudo|recuperacao|150 kcal/i,
+    );
+  });
+
+  it("localiza Dia de Escudo no documento de RN-04", async () => {
+    const payload = await searchDocs("Dia de Escudo");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    expect(payload.results[0].snippets.join("\n")).toMatch(/Dia de Escudo/i);
+  });
+
+  it("localiza a chave ctps.fitness.streakMode no documento de RN-04", async () => {
+    const payload = await searchDocs("ctps.fitness.streakMode");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    expect(payload.results[0].snippets.join("\n")).toContain(
+      "ctps.fitness.streakMode",
+    );
+  });
+
+  it("retorna resultados vazios quando nenhum documento corresponde", async () => {
+    const payload = await searchDocs("termo-inexistente-xyz-123");
+
+    expect(payload.total).toBe(0);
+    expect(payload.results).toEqual([]);
   });
 });
