@@ -249,6 +249,17 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(snippetsOf(payload)).toMatch(/Dia de Escudo/i);
   });
 
+  it.each([
+    "RN-04 ctps.fitness.streakMode",
+    "RN-04 calorias",
+    "RN-04 recuperacao",
+    "RN-04 planejada",
+  ])("ranqueia primeiro o documento da regra em %s", async (query) => {
+    const payload = await searchDocs(query);
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
   it("localiza a chave ctps.fitness.streakMode no documento de RN-04", async () => {
     const payload = await searchDocs("ctps.fitness.streakMode");
 

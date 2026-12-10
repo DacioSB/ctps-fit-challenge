@@ -14,9 +14,12 @@ const SNIPPET_OVERLAP_THRESHOLD = 0.6;
 // Relevance weights: exact/contains title matches and full phrases rank first,
 // followed by headings, title occurrences, body occurrences, and plain terms.
 // The title/phrase bonuses are large enough that a document whose title is the
-// rule outranks others with many incidental body mentions.
+// rule outranks others with many incidental body mentions. A rule ID in the
+// title gets an extra bonus so combined queries keep the rule document first.
 const TITLE_EXACT_BONUS = 5000;
 const TITLE_CONTAINS_BONUS = 1000;
+const RULE_ID_TITLE_BONUS = 5000;
+const RULE_ID_PATTERN = /^[a-z]+-\d+$/;
 const FULL_PHRASE_BONUS = 1000;
 const BODY_MATCH_BONUS = 10;
 const TITLE_MATCH_BONUS = 30;
@@ -377,6 +380,13 @@ function scoreDocument({ body, title, terms, normalizedQuery }) {
     return null;
   }
 
+  const ruleIdTitleMatches = terms.filter(
+    (term) => RULE_ID_PATTERN.test(term) && title.normalized.includes(term),
+  );
+  const otherTitleTermMatches = terms.filter(
+    (term) => !RULE_ID_PATTERN.test(term) && title.normalized.includes(term),
+  );
+
   const titleBonus =
     title.normalized === normalizedQuery
       ? TITLE_EXACT_BONUS
@@ -388,7 +398,11 @@ function scoreDocument({ body, title, terms, normalizedQuery }) {
     body.normalized.includes(normalizedQuery) ||
     title.normalized.includes(normalizedQuery);
 
-  let score = titleBonus + (hasFullPhrase ? FULL_PHRASE_BONUS : 0);
+  let score =
+    titleBonus +
+    ruleIdTitleMatches.length * RULE_ID_TITLE_BONUS +
+    otherTitleTermMatches.length * TITLE_CONTAINS_BONUS +
+    (hasFullPhrase ? FULL_PHRASE_BONUS : 0);
   let headingMatches = 0;
 
   for (const match of termMatches) {
