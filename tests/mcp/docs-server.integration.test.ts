@@ -219,9 +219,12 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(payload.results[0].path).toBe(
       "rn-02-totalizador-diario-de-calorias.md",
     );
-    expect(snippetsOf(payload)).toMatch(
-      /Status elegíveis|concluida|recuperacao|planejada|consolida exclusivamente/i,
-    );
+    const snippets = snippetsOf(payload);
+    expect(snippets).toMatch(/consolida\s*\**exclusivamente/i);
+    expect(snippets).toMatch(/Status elegíveis/);
+    expect(snippets).toMatch(/concluida/);
+    expect(snippets).toMatch(/recuperacao/);
+    expect(snippets).toMatch(/desacoplada dos filtros visuais/i);
   });
 
   it("localiza RN-04 no documento correto com trechos de regra", async () => {
@@ -230,9 +233,12 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(payload.results[0].path).toBe(
       "rn-04-sequencia-protegida.md",
     );
-    expect(snippetsOf(payload)).toMatch(
-      /Sequência Protegida|Dia de Escudo|recuperacao|150 kcal/i,
-    );
+    const snippets = snippetsOf(payload);
+    expect(snippets).toMatch(/Sequência Protegida/);
+    expect(snippets).toMatch(/Dia de Escudo/);
+    expect(snippets).toMatch(/recuperacao/);
+    expect(snippets).toMatch(/150 kcal/);
+    expect(snippets).toMatch(/janela móvel de 7 dias/);
   });
 
   it("localiza Dia de Escudo no documento de RN-04", async () => {
@@ -268,10 +274,27 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
   });
 
+  it.each(["RN-04,calorias", "RN-04(recuperacao)"])(
+    "aceita separadores de pontuação sem espaços em %s",
+    async (query) => {
+      const payload = await searchDocs(query);
+
+      expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    },
+  );
+
   it("ignora pontuação final sem remover pontos internos da chave", async () => {
     const payload = await searchDocs("ctps.fitness.streakMode.");
 
     expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
+  it("retorna erro para consulta só de pontuação", async () => {
+    const result = await callTool("search_docs", { query: "!!!" });
+
+    expect(result.isError).toBe(true);
+    const payload = JSON.parse(textOf(result)) as { error: string };
+    expect(payload.error).toBe("INVALID_QUERY");
   });
 
   it("retorna resultados vazios quando nenhum documento corresponde", async () => {

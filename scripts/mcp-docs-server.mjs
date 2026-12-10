@@ -440,9 +440,10 @@ function scoreDocument({ body, title, terms, normalizedQuery }) {
  */
 async function searchDocs(query) {
   const trimmedQuery = query.trim();
+  // Split on whitespace and common separators, but keep internal dots/hyphens
+  // so identifiers like ctps.fitness.streakMode stay intact.
   const normalizedQuery = normalizeText(trimmedQuery)
-    .replace(/\s+/g, " ")
-    .split(" ")
+    .split(/[\s,;()\[\]]+/)
     .map(trimEdgePunctuation)
     .filter(Boolean)
     .join(" ");
