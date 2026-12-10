@@ -113,6 +113,10 @@ function snippetsOf(payload: SearchResponse): string {
   return payload.results[0].snippets.join("\n");
 }
 
+function allSnippets(payload: SearchResponse): string {
+  return payload.results.flatMap((doc) => doc.snippets).join("\n");
+}
+
 describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
   beforeAll(async () => {
     client = await startClient();
@@ -249,15 +253,19 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
   });
 
   it.each([
-    "RN-04 ctps.fitness.streakMode",
-    "RN-04 calorias",
-    "RN-04 recuperacao",
-    "RN-04 planejada",
-  ])("ranqueia primeiro o documento da regra em %s", async (query) => {
-    const payload = await searchDocs(query);
+    ["RN-04 ctps.fitness.streakMode", "ctps.fitness.streakMode"],
+    ["RN-04 calorias", "calorias"],
+    ["RN-04 recuperacao", "recuperacao"],
+    ["RN-04 planejada", "planejada"],
+  ])(
+    "ranqueia primeiro o documento da regra e encontra todos os termos em %s",
+    async (query, secondTerm) => {
+      const payload = await searchDocs(query);
 
-    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
-  });
+      expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+      expect(allSnippets(payload)).toContain(secondTerm);
+    },
+  );
 
   it("localiza a chave ctps.fitness.streakMode no documento de RN-04", async () => {
     const payload = await searchDocs("ctps.fitness.streakMode");

@@ -244,7 +244,7 @@ function originalRange(text, normalizedIndex, term) {
  * Builds a readable excerpt around a match, preserving the original text.
  * @param {TextData} text
  * @param {{ start: number, end: number }} match
- * @returns {{ text: string, start: number, end: number }}
+ * @returns {{ text: string, range: { start: number, end: number } }}
  */
 function makeSnippet(text, match) {
   const start = Math.max(0, match.start - SNIPPET_BEFORE);
@@ -392,12 +392,18 @@ function scoreDocument({ body, title, terms, normalizedQuery }) {
     return null;
   }
 
-  const ruleIdTitleMatches = terms.filter(
-    (term) => RULE_ID_PATTERN.test(term) && title.normalized.includes(term),
-  );
-  const otherTitleTermMatches = terms.filter(
-    (term) => !RULE_ID_PATTERN.test(term) && title.normalized.includes(term),
-  );
+  const ruleIdTitleMatches = [];
+  const otherTitleTermMatches = [];
+  for (const term of terms) {
+    if (!title.normalized.includes(term)) {
+      continue;
+    }
+    if (RULE_ID_PATTERN.test(term)) {
+      ruleIdTitleMatches.push(term);
+    } else {
+      otherTitleTermMatches.push(term);
+    }
+  }
 
   const titleBonus =
     title.normalized === normalizedQuery
