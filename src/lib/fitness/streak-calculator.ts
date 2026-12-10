@@ -8,7 +8,7 @@ export interface StreakResultado {
   escudosRestantes: number;
 }
 
-const JANELA_JANTOR = 7;
+const JANELA_MOVEL = 7;
 const LIMITE_CALORICO = 150;
 const MAX_ESCUDOS = 1;
 
@@ -105,7 +105,7 @@ function obterDiasDaJanela(
 ): DiaInfo[] {
   const dias: DiaInfo[] = [];
 
-  for (let offset = 0; offset < JANELA_JANTOR; offset++) {
+  for (let offset = 0; offset < JANELA_MOVEL; offset++) {
     const atividadesDia = obterAtividadesDosDia(atividades, offset);
     const estaQualificado = diaEstaQualificado(atividadesDia);
     const diaEncerrado = offset !== 0; // Somente D-0 pode estar "em aberto"
