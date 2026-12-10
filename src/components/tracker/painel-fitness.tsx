@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Activity, Calendar, Flame, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, Calendar, Flame, RotateCcw, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -30,6 +31,7 @@ import {
   formatarRotuloDia,
 } from "@/lib/fitness/filters";
 import { totalizarCaloriasDoDia } from "@/lib/fitness/totalizador";
+import { calcularSequenciaProtegida } from "@/lib/fitness/streak-calculator";
 import type {
   Atividade,
   FiltroModalidade,
@@ -65,16 +67,37 @@ export function PainelFitness({
 
   const [modalidade, setModalidade] = useState<FiltroModalidade>("todas");
   const [status, setStatus] = useState<FiltroStatus>("todos");
+  const [streakMode, setStreakMode] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const stored = localStorage.getItem("ctps.fitness.streakMode");
+    if (stored === null) return false;
+    return stored === "true";
+  });
+
+  // Persist streakMode preference to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem(
+      "ctps.fitness.streakMode",
+      streakMode ? "true" : "false",
+    );
+  }, [streakMode]);
 
   const atividadesFiltradas = useMemo(
     () => filtrarAtividades(atividades, { modalidade, status }),
     [atividades, modalidade, status],
   );
 
+  // RN-02: Totalizador desacoplado dos filtros — passa TODAS as atividades de D-0
   const totalCaloriasHoje = useMemo(
-    () => totalizarCaloriasDoDia(atividadesFiltradas, 0),
-    [atividadesFiltradas],
+    () => totalizarCaloriasDoDia(atividades),
+    [atividades],
   );
+
+  // RN-04: Cálculo da Sequência Protegida
+  const streakResultado = useMemo(() => {
+    if (!streakMode) return null;
+    return calcularSequenciaProtegida(atividades, referenceDate ?? new Date());
+  }, [atividades, streakMode, referenceDate]);
 
   const possuiFiltroAtivo = modalidade !== "todas" || status !== "todos";
 
@@ -122,19 +145,61 @@ export function PainelFitness({
           </CardContent>
         </Card>
 
-        <Card data-testid="ctps-streak-placeholder">
+        <Card
+          data-testid="ctps-streak-card"
+          data-streak-status={streakMode ? "active" : "inactive"}
+        >
           <CardHeader>
             <CardTitle>
               <h2>Sequência Protegida</h2>
             </CardTitle>
-            <CardDescription>Recurso em construção.</CardDescription>
+            <CardDescription>
+              Acompanhe sua consistência diária e dias protegidos.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            <Badge variant="outline">Em breve</Badge>
-            <p className="text-sm text-muted-foreground">
-              O acompanhamento de consistência diária será disponibilizado em
-              uma próxima entrega.
-            </p>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="streak-toggle" className="text-sm font-medium">
+                Modo Sequência Protegida
+              </label>
+              <Switch
+                id="streak-toggle"
+                data-testid="ctps-streak-toggle"
+                role="switch"
+                checked={streakMode}
+                onCheckedChange={(checked) => setStreakMode(checked)}
+                aria-label="Alternar modo da Sequência Protegida"
+              />
+            </div>
+            {streakMode && streakResultado ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Dias qualificados:
+                  </span>
+                  <Badge variant="default" className="bg-emerald-600 text-white">
+                    <ShieldCheck className="mr-1 size-3.5" aria-hidden="true" />
+                    {streakResultado.diasQualificados} dias
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">
+                    Escudos restantes:
+                  </span>
+                  <Badge variant="secondary">
+                    <Flame className="mr-1 size-3.5" aria-hidden="true" />
+                    {streakResultado.escudosRestantes} de 1
+                  </Badge>
+                </div>
+              </div>
+            ) : streakMode ? null : (
+              <div className="flex items-center gap-2 pt-1">
+                <Badge variant="secondary">
+                  <Flame className="mr-1 size-3.5" aria-hidden="true" />
+                  Inativo
+                </Badge>
+              </div>
+            )}
           </CardContent>
         </Card>
       </section>
