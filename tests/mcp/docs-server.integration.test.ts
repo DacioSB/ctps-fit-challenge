@@ -19,6 +19,22 @@ type ToolResult = CallToolResult;
 
 let client: Client | undefined;
 
+async function startClient(): Promise<Client> {
+  const newClient = new Client({
+    name: "ctps-fitness-docs-integration",
+    version: "1.0.0",
+  });
+
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [serverScript],
+    cwd: projectRoot,
+  });
+
+  await newClient.connect(transport);
+  return newClient;
+}
+
 function getClient(): Client {
   if (!client) {
     throw new Error("Cliente MCP não foi inicializado.");
@@ -75,20 +91,35 @@ async function collectMarkdownFiles(dir: string): Promise<string[]> {
   return files.sort((a, b) => a.localeCompare(b));
 }
 
+type SearchDocResult = {
+  path: string;
+  title: string;
+  snippets: string[];
+};
+
+type SearchResponse = {
+  query: string;
+  total: number;
+  results: SearchDocResult[];
+};
+
+async function searchDocs(query: string): Promise<SearchResponse> {
+  const result = await callTool("search_docs", { query });
+  expect(result.isError).toBeFalsy();
+  return JSON.parse(textOf(result)) as SearchResponse;
+}
+
+function snippetsOf(payload: SearchResponse): string {
+  return payload.results[0].snippets.join("\n");
+}
+
+function allSnippets(payload: SearchResponse): string {
+  return payload.results.flatMap((doc) => doc.snippets).join("\n");
+}
+
 describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
   beforeAll(async () => {
-    client = new Client({
-      name: "ctps-fitness-docs-integration",
-      version: "1.0.0",
-    });
-
-    const transport = new StdioClientTransport({
-      command: process.execPath,
-      args: [serverScript],
-      cwd: projectRoot,
-    });
-
-    await client.connect(transport);
+    client = await startClient();
   }, 10_000);
 
   afterAll(async () => {
@@ -161,5 +192,123 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
 
     expect(payload.error).toBe("PATH_OUTSIDE_DOCS");
     expect(payload.path).toBe(docPath);
+  });
+
+  it("ranqueia documentos por relevância e retorna caminho, título e trechos", async () => {
+    const payload = await searchDocs("sequencia protegida");
+
+    expect(payload.query).toBe("sequencia protegida");
+    expect(payload.total).toBeGreaterThan(0);
+    expect(payload.results.length).toBe(payload.total);
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    expect(payload.results[0].title).toContain("Sequência Protegida");
+    expect(payload.results[0].snippets.length).toBeGreaterThan(0);
+    expect(snippetsOf(payload)).toMatch(/Sequência Protegida/i);
+
+    const paths = payload.results.map((doc) => doc.path);
+    expect(paths.indexOf("rn-04-sequencia-protegida.md")).toBeLessThan(
+      paths.indexOf("rn-02-totalizador-diario-de-calorias.md"),
+    );
+  });
+
+  it("ignora diferenças de maiúsculas/minúsculas e acentuação", async () => {
+    const payload = await searchDocs("SEQUENCIA PROTEGIDA");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
+  it("localiza RN-02 no documento correto com trechos de regra", async () => {
+    const payload = await searchDocs("RN-02");
+
+    expect(payload.results[0].path).toBe(
+      "rn-02-totalizador-diario-de-calorias.md",
+    );
+    const snippets = snippetsOf(payload);
+    expect(snippets).toMatch(/consolida\s*\**exclusivamente/i);
+    expect(snippets).toMatch(/Status elegíveis/);
+    expect(snippets).toMatch(/concluida/);
+    expect(snippets).toMatch(/recuperacao/);
+    expect(snippets).toMatch(/desacoplada dos filtros visuais/i);
+  });
+
+  it("localiza RN-04 no documento correto com trechos de regra", async () => {
+    const payload = await searchDocs("RN-04");
+
+    expect(payload.results[0].path).toBe(
+      "rn-04-sequencia-protegida.md",
+    );
+    const snippets = snippetsOf(payload);
+    expect(snippets).toMatch(/Sequência Protegida/);
+    expect(snippets).toMatch(/Dia de Escudo/);
+    expect(snippets).toMatch(/recuperacao/);
+    expect(snippets).toMatch(/150 kcal/);
+    expect(snippets).toMatch(/janela móvel de 7 dias/);
+  });
+
+  it("localiza Dia de Escudo no documento de RN-04", async () => {
+    const payload = await searchDocs("Dia de Escudo");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    expect(snippetsOf(payload)).toMatch(/Dia de Escudo/i);
+  });
+
+  it.each([
+    ["RN-04 ctps.fitness.streakMode", "ctps.fitness.streakMode"],
+    ["RN-04 calorias", "calorias"],
+    ["RN-04 recuperacao", "recuperacao"],
+    ["RN-04 planejada", "planejada"],
+  ])(
+    "ranqueia primeiro o documento da regra e encontra todos os termos em %s",
+    async (query, secondTerm) => {
+      const payload = await searchDocs(query);
+
+      expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+      expect(allSnippets(payload)).toContain(secondTerm);
+    },
+  );
+
+  it("localiza a chave ctps.fitness.streakMode no documento de RN-04", async () => {
+    const payload = await searchDocs("ctps.fitness.streakMode");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    expect(snippetsOf(payload)).toContain(
+      "ctps.fitness.streakMode",
+    );
+  });
+
+  it("ignora pontuação nas bordas dos termos", async () => {
+    const payload = await searchDocs("RN-04, calorias");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
+  it.each(["RN-04,calorias", "RN-04(recuperacao)"])(
+    "aceita separadores de pontuação sem espaços em %s",
+    async (query) => {
+      const payload = await searchDocs(query);
+
+      expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+    },
+  );
+
+  it("ignora pontuação final sem remover pontos internos da chave", async () => {
+    const payload = await searchDocs("ctps.fitness.streakMode.");
+
+    expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
+  });
+
+  it("retorna erro para consulta só de pontuação", async () => {
+    const result = await callTool("search_docs", { query: "!!!" });
+
+    expect(result.isError).toBe(true);
+    const payload = JSON.parse(textOf(result)) as { error: string };
+    expect(payload.error).toBe("INVALID_QUERY");
+  });
+
+  it("retorna resultados vazios quando nenhum documento corresponde", async () => {
+    const payload = await searchDocs("termo-inexistente-xyz-123");
+
+    expect(payload.total).toBe(0);
+    expect(payload.results).toEqual([]);
   });
 });
