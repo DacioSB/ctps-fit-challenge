@@ -68,15 +68,13 @@ Esse detalhe é o que separa "mantive o ritmo" de "fui coberto pelo escudo". Os 
 
 Se **Hoje** (`D-0`) ainda estiver **em aberto** — isto é, ainda **não** qualificado, porque o dia de referência ainda pode receber **Atividades** —, **nenhum Dia de Escudo é consumido**.
 
-Enquanto `D-0` estiver em aberto, a sequência está **pendente** de resolução, não quebrada. O escudo permanece intacto (`1 de 1`) e **nenhum dia é contabilizado**: nem o próprio `D-0`, nem os dias anteriores.
-
 O motivo é simples: gastar o escudo cedo demais consumiria a proteção antes de a sequência poder ser reavaliada ao fim do dia. `D-0` em aberto é uma **pendência**, não uma **quebra** — e pendência não consome benefício.
 
 ### Consequência prática
 
-O **Dia de Escudo** só é gasto em **dias encerrados**. Como a varredura começa em `D-0` e a primeira lacuna encontrada interrompe a contagem, um `D-0` ainda em aberto impede qualquer consumo de escudo na janela.
+O escudo só pode proteger lacunas de **dias já encerrados**. Enquanto `D-0` estiver em aberto, ele permanece disponível (`1 de 1`), sem ser gasto na varredura.
 
-Enquanto a pendência lasts, o painel exibe **`0` dias qualificados** e **`1 de 1` escudos restantes**. Ao encerrar o dia, a sequência é reavaliada e passa a valer a regra completa.
+A regra não altera a forma de contar: **apenas dias qualificados entram no contador**, e o dia ponteado nunca entra. Se `D-0` ainda não qualificou, ele simplesmente ainda não conta — a sequência é reavaliada quando o dia fechar.
 
 ## Algoritmo normativo
 
@@ -92,8 +90,8 @@ para cada dia, de D-0 até D-6:
         continua
 
     // o dia não qualificou: é uma lacuna
-    se o dia é D-0 (Hoje ainda em aberto):
-        encerra em pendência      // não soma dia, NÃO consome escudo
+    se o dia é D-0 e Hoje ainda está em aberto:
+        continua                   // não soma dia, NÃO consome escudo
 
     se escudos > 0:
         escudos -= 1               // dia ponteado: NÃO soma em dias

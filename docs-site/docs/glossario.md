@@ -35,7 +35,7 @@ _Avoid_: Streak simples, ofensiva, combo
 
 ### Dia de Escudo
 
-Benefício semanal da **Sequência Protegida** que impede a perda da sequência em um dia sem **Atividade** qualificada.
+Benefício da **Sequência Protegida**, limitado a `1` por janela móvel de 7 dias, que impede a perda da sequência em um dia sem **Atividade** qualificada.
 _Avoid_: Folga, freeze, pausa
 
 ---
@@ -98,7 +98,7 @@ O critério de `>= 150 kcal` da **RN-04** mede **intensidade**. A **Sequência P
 2. **Elegibilidade por status.** Só `concluida` e `recuperacao`. `planejada` nunca entra.
 3. **Independência dos filtros visuais.** O total não muda quando o usuário filtra a tabela de **Atividades** por modalidade ou por **Status da Atividade**.
 
-**Por que aindependência faz parte do termo.** Filtrar a tabela é um ato de **inspeção visual**; o totalizador é um **indicador de domínio**. Se o total variasse com um filtro, o indicador passaria a descrever "as linhas visíveis agora" em vez de "o que foi gasto hoje" — e a resposta mudaria conforme o usuário mexe nos controles.
+**Por que a independência faz parte do termo.** Filtrar a tabela é um ato de **inspeção visual**; o totalizador é um **indicador de domínio**. Se o total variasse com um filtro, o indicador passaria a descrever "as linhas visíveis agora" em vez de "o que foi gasto hoje" — e a resposta mudaria conforme o usuário mexe nos controles.
 
 ### Sequência Protegida
 
@@ -114,7 +114,7 @@ O critério de `>= 150 kcal` da **RN-04** mede **intensidade**. A **Sequência P
 
 ### Dia de Escudo
 
-**Definição.** Benefício semanal da **Sequência Protegida** que impede a perda da sequência em um dia sem **Atividade** qualificada.
+**Definição.** Benefício da **Sequência Protegida**, limitado a `1` por janela móvel de 7 dias, que impede a perda da sequência em um dia sem **Atividade** qualificada.
 
 **Regra.** [RN-04](./rn-04-sequencia-protegida.md).
 
@@ -137,7 +137,7 @@ Estas palavras aparecem no vocabulário informal e são **evitadas** por não pe
 | Treino / exercício | O domínio registra **Atividades**; um treino pode ser composto por várias delas. |
 | Registro | Sozinho, não diz o que foi registrado. |
 | Estado / fase | O domínio fala em **Status da Atividade** — situação de execução, não transição de estados. |
-| Soma geral / contador | O **Totalizador Diário de Calorias** é um indicador com critério de elegibilidade; "soma" hideia a regra. |
+| Soma geral / contador | O **Totalizador Diário de Calorias** é um indicador com critério de elegibilidade; "soma" esconde a regra. |
 | Streak simples / ofensiva / combo | O recurso oficial é a **Sequência Protegida**, com **Dia de Escudo**. |
 | Folga / freeze / pausa | O domínio tem **Dia de Escudo**: um benefício limitado, não uma pausa livre. |
 

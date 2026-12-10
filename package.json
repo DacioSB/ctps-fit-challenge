@@ -12,8 +12,7 @@
     "test:usability": "vitest run tests/usability",
     "docs:install": "npm --prefix docs-site install",
     "docs:dev": "npm --prefix docs-site run start",
-    "docs:build": "npm --prefix docs-site run build",
-    "docs:serve": "npm --prefix docs-site run serve" 
+    "docs:build": "npm --prefix docs-site run build" 
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

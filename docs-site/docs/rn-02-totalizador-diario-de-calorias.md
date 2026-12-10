@@ -23,7 +23,7 @@ Daí decorrem três restrições, e as três são independentes entre si:
 
 O **Status da Atividade** separa o que **já aconteceu** do que **ainda vai acontecer**. Uma Atividade `planejada` é uma intenção: nada foi gasto, nada foi realizado, e nada tem direito de aparecer como caloria consumida.
 
-Já o status `recuperacao` representa uma **sessão regenerativa leve que já foi realizada**. O gasto aconteceu — só que happened num treino leve. Por isso ele entra na consolidação junto com `concluida`: o totalizador mede energia **realmente dispendida**, não intenção.
+Já o status `recuperacao` representa uma **sessão regenerativa leve que já foi realizada**. O gasto aconteceu — só que ocorreu em uma **Atividade** leve. Por isso ele entra na consolidação junto com `concluida`: o totalizador mede energia **realmente dispendida**, não intenção.
 
 Chamar de "gasto" o que ainda não foi feito é o erro conceitual que esta regra existe para impedir.
 
@@ -90,7 +90,7 @@ A **RN-02** e a **RN-04** usam o mesmo conjunto de **Atividades**, mas respondem
 - A **RN-02** pergunta "quanto gastei hoje?" e produz **calorias**. Não existe limiar: `60 kcal` de uma sessão de recuperação contam.
 - A **RN-04** pergunta "meu dia hoje contou?" e produz **dias qualificados**. Existe um limiar (`>= 150 kcal`) e uma alternativa (`recuperacao`).
 
-Não reaproveite o limiar de uma regra na outra: uma Atividade de `60 kcal` é irrelevante para a **RN-02** (soma `60 kcal`) e, por si só, qualifica o dia para a **RN-04** (por ser `recuperacao`).
+Não reaproveite o limiar de uma regra na outra: a mesma Atividade de `60 kcal` **entra** na soma da **RN-02** (adianta `60 kcal` ao total do dia) e, por ser `recuperacao`, **qualifica o dia** na **RN-04** — mesmo ficando abaixo do limiar de `150 kcal`.
 
 ## Onde esta regra mora
 
