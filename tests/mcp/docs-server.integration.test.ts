@@ -116,6 +116,10 @@ async function searchDocs(query: string): Promise<SearchResponse> {
   return JSON.parse(textOf(result)) as SearchResponse;
 }
 
+function snippetsOf(payload: SearchResponse): string {
+  return payload.results[0].snippets.join("\n");
+}
+
 describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
   beforeAll(async () => {
     client = await startClient();
@@ -202,7 +206,7 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
     expect(payload.results[0].title).toContain("Sequência Protegida");
     expect(payload.results[0].snippets.length).toBeGreaterThan(0);
-    expect(payload.results[0].snippets.join("\n")).toMatch(/Sequência Protegida/i);
+    expect(snippetsOf(payload)).toMatch(/Sequência Protegida/i);
 
     const paths = payload.results.map((doc) => doc.path);
     expect(paths.indexOf("rn-04-sequencia-protegida.md")).toBeLessThan(
@@ -222,7 +226,7 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(payload.results[0].path).toBe(
       "rn-02-totalizador-diario-de-calorias.md",
     );
-    expect(payload.results[0].snippets.join("\n")).toMatch(
+    expect(snippetsOf(payload)).toMatch(
       /Totalizador Diário de Calorias|consolida|concluida|recuperacao/i,
     );
   });
@@ -233,7 +237,7 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     expect(payload.results[0].path).toBe(
       "rn-04-sequencia-protegida.md",
     );
-    expect(payload.results[0].snippets.join("\n")).toMatch(
+    expect(snippetsOf(payload)).toMatch(
       /Sequência Protegida|Dia de Escudo|recuperacao|150 kcal/i,
     );
   });
@@ -242,14 +246,14 @@ describe("Servidor MCP ctps-fitness-docs sobre stdio", () => {
     const payload = await searchDocs("Dia de Escudo");
 
     expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
-    expect(payload.results[0].snippets.join("\n")).toMatch(/Dia de Escudo/i);
+    expect(snippetsOf(payload)).toMatch(/Dia de Escudo/i);
   });
 
   it("localiza a chave ctps.fitness.streakMode no documento de RN-04", async () => {
     const payload = await searchDocs("ctps.fitness.streakMode");
 
     expect(payload.results[0].path).toBe("rn-04-sequencia-protegida.md");
-    expect(payload.results[0].snippets.join("\n")).toContain(
+    expect(snippetsOf(payload)).toContain(
       "ctps.fitness.streakMode",
     );
   });

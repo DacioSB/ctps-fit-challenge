@@ -13,6 +13,8 @@ const SNIPPET_OVERLAP_THRESHOLD = 0.6;
 
 // Relevance weights: exact/contains title matches and full phrases rank first,
 // followed by headings, title occurrences, body occurrences, and plain terms.
+// The title/phrase bonuses are large enough that a document whose title is the
+// rule outranks others with many incidental body mentions.
 const TITLE_EXACT_BONUS = 5000;
 const TITLE_CONTAINS_BONUS = 1000;
 const FULL_PHRASE_BONUS = 1000;
@@ -163,14 +165,14 @@ function normalizeText(value) {
  * Removes the YAML frontmatter so search snippets show document content, not
  * metadata. Titles are handled separately.
  * @param {string} content
- * @returns {{ body: string }}
+ * @returns {string}
  */
 function splitFrontmatter(content) {
   const match = content.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/);
   if (!match) {
-    return { body: content };
+    return content;
   }
-  return { body: content.slice(match[0].length) };
+  return content.slice(match[0].length);
 }
 
 /**
@@ -354,6 +356,58 @@ function buildSnippets({ body, title, terms, maxSnippets = 3 }) {
 }
 
 /**
+ * Scores a document against the query terms, or returns null when a term is
+ * absent from both the body and the title.
+ * @param {{ body: TextData, title: TextData, terms: string[], normalizedQuery: string }} options
+ * @returns {{ score: number, hasFullPhrase: boolean } | null}
+ */
+function scoreDocument({ body, title, terms, normalizedQuery }) {
+  const termMatches = terms.map((term) => ({
+    term,
+    bodyPositions: findOccurrences(body.normalized, term),
+    titlePositions: findOccurrences(title.normalized, term),
+  }));
+
+  if (
+    termMatches.some(
+      (match) =>
+        match.bodyPositions.length === 0 && match.titlePositions.length === 0,
+    )
+  ) {
+    return null;
+  }
+
+  const titleBonus =
+    title.normalized === normalizedQuery
+      ? TITLE_EXACT_BONUS
+      : title.normalized.includes(normalizedQuery)
+        ? TITLE_CONTAINS_BONUS
+        : 0;
+
+  const hasFullPhrase =
+    body.normalized.includes(normalizedQuery) ||
+    title.normalized.includes(normalizedQuery);
+
+  let score = titleBonus + (hasFullPhrase ? FULL_PHRASE_BONUS : 0);
+  let headingMatches = 0;
+
+  for (const match of termMatches) {
+    score += match.bodyPositions.length * BODY_MATCH_BONUS;
+    score += match.titlePositions.length * TITLE_MATCH_BONUS;
+
+    for (const position of match.bodyPositions) {
+      if (isHeadingAt(body.raw, body.map[position])) {
+        headingMatches += 1;
+      }
+    }
+  }
+
+  score += headingMatches * HEADING_MATCH_BONUS;
+
+  return { score, hasFullPhrase };
+}
+
+/**
  * Searches all Docusaurus Markdown documents for a normalized query.
  * @param {string} query
  * @returns {Promise<{ content: Array<{ type: "text"; text: string }> }>}
@@ -376,61 +430,24 @@ async function searchDocs(query) {
   const results = [];
 
   for (const doc of docs) {
-    const body = prepareText(splitFrontmatter(doc.content).body);
+    const body = prepareText(splitFrontmatter(doc.content));
     const title = prepareText(doc.title);
+    const scored = scoreDocument({ body, title, terms, normalizedQuery });
 
-    const termMatches = terms.map((term) => ({
-      term,
-      bodyPositions: findOccurrences(body.normalized, term),
-      titlePositions: findOccurrences(title.normalized, term),
-    }));
-
-    if (
-      termMatches.some(
-        (match) =>
-          match.bodyPositions.length === 0 && match.titlePositions.length === 0,
-      )
-    ) {
+    if (!scored) {
       continue;
     }
-
-    const titleBonus =
-      title.normalized === normalizedQuery
-        ? TITLE_EXACT_BONUS
-        : title.normalized.includes(normalizedQuery)
-          ? TITLE_CONTAINS_BONUS
-          : 0;
-
-    const hasFullPhrase =
-      body.normalized.includes(normalizedQuery) ||
-      title.normalized.includes(normalizedQuery);
-
-    let score = titleBonus + (hasFullPhrase ? FULL_PHRASE_BONUS : 0);
-    let headingMatches = 0;
-
-    for (const match of termMatches) {
-      score += match.bodyPositions.length * BODY_MATCH_BONUS;
-      score += match.titlePositions.length * TITLE_MATCH_BONUS;
-
-      for (const position of match.bodyPositions) {
-        if (isHeadingAt(body.raw, body.map[position])) {
-          headingMatches += 1;
-        }
-      }
-    }
-
-    score += headingMatches * HEADING_MATCH_BONUS;
 
     const snippets = buildSnippets({
       body,
       title,
-      terms: hasFullPhrase ? [normalizedQuery] : terms,
+      terms: scored.hasFullPhrase ? [normalizedQuery] : terms,
     });
 
     results.push({
       path: doc.path,
       title: doc.title,
-      score,
+      score: scored.score,
       snippets,
     });
   }
@@ -651,18 +668,7 @@ server.registerTool(
         ),
     },
   },
-  async ({ query }) => {
-    const trimmed = query.trim();
-    if (trimmed.length === 0) {
-      return toolError(
-        "INVALID_QUERY",
-        "A consulta de busca deve ser uma string não vazia.",
-        "",
-      );
-    }
-
-    return searchDocs(trimmed);
-  },
+  async ({ query }) => searchDocs(query),
 );
 
 async function main() {
