@@ -17,9 +17,11 @@ Sobre a mesma base de **Atividades**, o painel responde a duas perguntas:
 
 ## Como ler este portal
 
-- **Arquitetura do Domínio** — os conceitos, como se relacionam e onde cada regra mora.
-- **Regras de Negócio** — os critérios exatos de cada indicador.
-- **Glossário** — o vocabulário oficial do projeto.
+- **[Arquitetura do Domínio](./arquitetura.md)** — os conceitos, como se relacionam e onde cada regra mora.
+- **Regras de Negócio** — os critérios exatos de cada indicador:
+  - **[RN-02 — Totalizador Diário de Calorias](./rn-02-totalizador-diario-de-calorias.md)** — o que entra na consolidação calórica de **Hoje**.
+  - **[RN-04 — Sequência Protegida e Dia de Escudo](./rn-04-sequencia-protegida.md)** — o que qualifica um dia, como a sequência sobrevive a uma quebra e onde o modo é persistido.
+- **[Glossário Oficial](./glossario.md)** — o vocabulário oficial do projeto.
 
 O vocabulário usado em todo o portal é o do glossário. Os termos aparecem em **negrito** na primeira menção.
 

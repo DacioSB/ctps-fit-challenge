@@ -89,9 +89,9 @@ Esta página descreve **estrutura**: quais conceitos existem e como se relaciona
 
 qualifica um dia, quantas proteções existem por janela.
 
-Esses critérios vivem nas páginas de Regras de Negócio, uma para cada indicador, e no glossário oficial. A separação é intencional: a estrutura muda devagar,
+Esses critérios vivem nas páginas de Regras de Negócio, uma para cada indicador — [RN-02](./rn-02-totalizador-diario-de-calorias.md) e [RN-04](./rn-04-sequencia-protegida.md) —, e no [glossário oficial](./glossario.md). A separação é intencional: a estrutura muda devagar,
 
-os critérios mudam por decisão de produto — e quem implementa precisa saber qual dos dois está lendo.
+os critérios mudam por decisão de produto — e quem implementa precisa saber qual dos dois está lendo. Quem for implementar um indicador deve consultar a regra correspondente antes de escrever qualquer código.
 
 ## O que este modelo não cobre
 
