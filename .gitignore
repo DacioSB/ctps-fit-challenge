@@ -30,3 +30,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .aider*
+
+# codegraph (índice local do docs-site)
+/docs-site/.codegraph/
